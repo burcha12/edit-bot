@@ -2428,18 +2428,22 @@ import sys
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 def create_retry_session():
-    """إنشاء جلسة مع إعدادات إعادة المحاولة"""
+    """إنشاء جلسة متوازنة بين السرعة والموثوقية"""
     session = requests.Session()
     
-    # إستراتيجية إعادة المحاولة - الإصدار الحديث
+    # إستراتيجية متوازنة - محاولتان مع مهلة معقولة
     retry_strategy = Retry(
-        total=3,
-        status_forcelist=[429, 500, 502, 503, 504],
-        allowed_methods=["HEAD", "GET", "POST", "PUT", "DELETE", "OPTIONS", "TRACE"],  # ✅ تم التغيير هنا
-        backoff_factor=1
+        total=2,  # ✅ محاولتان بدلاً من 1 أو 3
+        status_forcelist=[500, 502, 503, 504],  # ✅ إعادة المحاولة لأخطاء السيرفر فقط
+        allowed_methods=["GET", "POST"],
+        backoff_factor=0.5  # ✅ انتظار قصير بين المحاولات
     )
     
-    adapter = HTTPAdapter(max_retries=retry_strategy, pool_connections=50, pool_maxsize=50)
+    adapter = HTTPAdapter(
+        max_retries=retry_strategy, 
+        pool_connections=20,
+        pool_maxsize=20
+    )
     session.mount("http://", adapter)
     session.mount("https://", adapter)
     
